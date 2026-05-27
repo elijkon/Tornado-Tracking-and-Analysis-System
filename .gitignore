@@ -1,0 +1,29 @@
+# Python caches & runtime artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+venv/
+.venv/
+
+# SQLite journals & WAL files (keeps the core .db clean)
+*.db-journal
+*.db-shm
+*.db-wal
+
+# OS-specific system files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+
+# IDE-specific configurations
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+.project
+.pydevproject
+.settings/

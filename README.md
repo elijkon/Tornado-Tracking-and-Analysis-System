@@ -92,37 +92,54 @@ The analytical engine (`runQue.py` & `sample_que.py`) provides instant execution
 ## 📁 Repository Structure
 
 ```bash
-├── 📄 HTML Web Interfaces (CGI Frontend)
-│   ├── StateForm.html            # Input state geographic/demographic details
-│   ├── eventForm.html            # Input new weather event categories
-│   ├── ratingsForm.html          # Register storm wind speeds & ratings
-│   ├── tornadoForm.html          # Form to log details of a specific tornado
-│   ├── casultyStatsForm.html     # Insert injury/fatality/damage metrics
-│   ├── searchForm.html           # Core search form by ID
-│   ├── ratingSearch.html         # Double-parameter search by State & Rating
-│   ├── deleteEvent.html          # Remove logged tornado records
-│   ├── updateRatingForm.html     # Modify existing rating profiles
-│   └── runQue.html               # Multi-option Analytical Dashboard trigger
-│
-├── ⚙️ Python Backend Scripts (CGI Handlers)
-│   ├── runQue.py                 # Directs database analytics queries
-│   ├── ratingSearch.py           # Handles state + rating parameter queries
-│   ├── searchT.py                # Performs point queries by tornado ID
+├── 📁 cgi-bin/                   # Python CGI Backend scripts (Transaction handlers)
 │   ├── deleteEvent.py            # Executes parameterized record deletion
-│   ├── updateRatings.py          # Executes updates to rating information
-│   └── updateTornados.py         # Executes updates to tornado paths
+│   ├── insertCasultyStats.py     # Inserts casualty & cost metrics
+│   ├── insertEvent.py            # Registers new weather event types
+│   ├── insertRatings.py          # CGI handler for EF wind speed ratings
+│   ├── insertState.py            # CGI handler for state geographic information
+│   ├── insertTornado.py          # CGI handler to log new tornado occurrence details
+│   ├── ratingSearch.py           # Handles dual-parameter State + EF Rating searches
+│   ├── runQue.py                 # Core multi-option dynamic Analytics Dashboard query runner
+│   ├── searchT.py                # Performs single-parameter point queries by Tornado ID
+│   └── updateRatings.py          # Modifies storm rating classification profiles
 │
-└── 🗃️ Database Setup & Seeders
-    ├── createTornadoTables.py    # DDL script creating the 5 relational tables
-    ├── sample_que.py             # CLI verification script testing the 5 core queries
-    ├── insertTorAndCas.py        # Seed data with transaction-safe multi-inserts
-    ├── insertManyTornados.py     # Bulk seeder for core storm logs
-    ├── insertManyState.py        # Bulk geographic initialization seeder
-    ├── insertRatings.py          # EF rating scale seed values
-    ├── insertState.py / ...      # Singular state/casuality record generators
-    ├── tornados.db               # Pre-populated SQLite Database file
-    ├── tornado_er_diagram.png    # Database ER schema visualization
-    └── *.xlsx                    # Original seed worksheets (state, tornado, casualties, etc.)
+├── 📁 public/                    # Static Web Frontend Assets (DocumentRoot)
+│   ├── index.html                # [NEW] Beautiful, modern Centralized Landing Dashboard
+│   ├── StateForm.html            # Interface to log state demographic & geographic data
+│   ├── casultyStatsForm.html     # Interface to log casualty, injury, & damage statistics
+│   ├── deleteEvent.html          # Panel to safely delete registered storm records
+│   ├── eventForm.html            # Interface to record new wind/storm event categories
+│   ├── ratingSearch.html         # Double-parameter search interface (State & Rating)
+│   ├── ratingsForm.html          # Interface to register wind scale configurations
+│   ├── runQue.html               # Multi-option Analytical Dashboard trigger
+│   ├── searchForm.html           # Simple targeted search by Tornado ID
+│   ├── tornadoForm.html          # Form to input touchdown log details
+│   └── updateRatingForm.html     # Dashboard to update wind speed classification specs
+│
+├── 📁 database/                  # SQLite Database & administrative CLI tools
+│   ├── tornados.db               # Fully-seeded relational SQLite Database file
+│   ├── createTornadoTables.py    # DDL schema initialization script
+│   ├── sample_que.py             # CLI analytical query verification script
+│   ├── updateTornados.py         # CLI batch manual correction utility script
+│   │
+│   └── 📁 seeds/                 # Raw Excel sheets & programmatic database seeders
+│       ├── casualtystats.xlsx    # Raw dataset for casualties & economic damages
+│       ├── eventtype.xlsx        # Raw lookup dataset for weather event types
+│       ├── rating.xlsx           # Raw wind band scale reference sheet
+│       ├── state.xlsx            # Raw geographic & census metrics sheet
+│       ├── tornado.xlsx          # Raw historic storm occurrence database logs
+│       ├── insertManyCasultyStats.py # Bulk seeder for casualty metrics
+│       ├── insertManyState.py    # Bulk seeder for geographic boundaries
+│       ├── insertManyTornados.py # Bulk seeder for tornado touchdowns
+│       └── insertTorAndCas.py    # Combined transaction-safe storm & casualty seeder
+│
+├── 📁 docs/                      # Technical Documentation & schemas
+│   ├── Tornado_Data_Dictionary.docx  # Multi-table field description & type mapping
+│   └── tornado_er_diagram.png    # Database ER schema visualization
+│
+├── .gitignore                    # Local caching and temporary system filters
+└── README.md                     # Project documentation overview
 ```
 
 ---
@@ -135,35 +152,36 @@ The analytical engine (`runQue.py` & `sample_que.py`) provides instant execution
 * The SQLite driver (included out of the box with Python standard library).
 
 ### 1. Database Initialization & Seeding
-To initialize the SQLite database (`tornados.db`) from scratch and populate it:
+To initialize the SQLite database (`database/tornados.db`) from scratch and populate it:
 
 ```bash
 # 1. Create tables with foreign key constraints enabled
-python createTornadoTables.py
+python database/createTornadoTables.py
 
-# 2. Seed static geographic and rating lookup sheets
-python insertManyState.py
-python insertRatings.py
+# 2. Seed static geographic and lookup tables
+python database/seeds/insertManyState.py
 
 # 3. Seed transactional storm metrics and casualties
-python insertManyTornados.py
-python insertTorAndCas.py
+python database/seeds/insertManyTornados.py
+python database/seeds/insertTorAndCas.py
 ```
 
 ### 2. Configure the CGI Pathing
-1. Move the `.html` templates and `.py` scripts to your server's web directory (typically `cgi-bin` or configured virtual hosts).
-2. Verify the Python executable path at the very first line of each `.py` file matches your local installation:
+1. Move the contents of the `public/` directory to your web server's DocumentRoot (or virtual host directory).
+2. Move the contents of the `cgi-bin/` directory to your web server's designated executable `cgi-bin/` directory.
+3. Verify the Python executable path at the very first line of each `.py` file inside `cgi-bin/` matches your local installation:
    ```python
    #!C:/Users/mouse/AppData/Local/Programs/Python/Python311/python.exe
    ```
-3. Update the SQLite database connection path inside the Python files to point to your absolute database location:
+4. Update the SQLite database connection path inside the Python files inside `cgi-bin/` to point to your absolute database location:
    ```python
-   sqlite3.connect("C:/Users/mouse/tornados.db")
+   sqlite3.connect("C:/Users/mouse/projects2026/Tornado-Tracking-and-Analysis-System/database/tornados.db")
    ```
 
 ### 3. Verify System Operations
 To run a direct test of the analytical queries via the command-line interface, run:
 ```bash
-python sample_que.py
+python database/sample_que.py
 ```
 This will print clean tuple outputs of your database's analytical queries directly to your console!
+

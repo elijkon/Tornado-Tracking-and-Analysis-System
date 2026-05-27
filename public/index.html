@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tornado Tracking & Analysis Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: rgba(17, 24, 39, 0.7);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --card-hover-border: rgba(99, 102, 241, 0.4);
+            
+            --primary-grad: linear-gradient(135deg, #6366f1 0%, #06b6d4 100%);
+            --accent-glow: rgba(6, 182, 212, 0.15);
+            
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --text-glow: #06b6d4;
+            
+            --insert-color: #10b981;
+            --update-color: #f59e0b;
+            --delete-color: #ef4444;
+            --search-color: #3b82f6;
+            --analytics-color: #8b5cf6;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(6, 182, 212, 0.05) 0%, transparent 40%);
+            background-attachment: fixed;
+            overflow-x: hidden;
+            padding: 2.5rem 1.5rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3.5rem;
+            position: relative;
+        }
+
+        .logo-area {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 80px;
+            height: 80px;
+            border-radius: 24px;
+            background: var(--primary-grad);
+            margin-bottom: 1.5rem;
+            box-shadow: 0 8px 30px rgba(99, 102, 241, 0.3);
+            animation: spin-slow 20s linear infinite;
+        }
+
+        @keyframes spin-slow {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .logo-area svg {
+            width: 42px;
+            height: 42px;
+            fill: white;
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.8rem;
+            font-weight: 800;
+            background: var(--primary-grad);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.03em;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            font-weight: 400;
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* Dashboard Overview Statistics */
+        .overview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3.5rem;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 1.5rem;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .stat-card:hover {
+            border-color: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .stat-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .stat-value.cyan { color: #06b6d4; }
+        .stat-value.indigo { color: #818cf8; }
+        .stat-value.emerald { color: #34d399; }
+        .stat-value.rose { color: #fb7185; }
+
+        /* Grid Categories */
+        .grid-section {
+            margin-bottom: 3rem;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .section-header h2 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+        }
+
+        .section-header .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 1.75rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            backdrop-filter: blur(12px);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(800px circle at var(--mouse-x, 0) var(--mouse-y, 0), rgba(255,255,255,0.06), transparent 40%);
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        .card:hover::before {
+            opacity: 1;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: var(--card-hover-border);
+            box-shadow: 0 10px 30px var(--accent-glow);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 1.25rem;
+            z-index: 2;
+        }
+
+        .card-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover .card-icon {
+            background: var(--primary-grad);
+            border-color: transparent;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.25);
+        }
+
+        .card-icon svg {
+            width: 24px;
+            height: 24px;
+            fill: var(--text-muted);
+            transition: fill 0.3s ease;
+        }
+
+        .card:hover .card-icon svg {
+            fill: white;
+        }
+
+        .badge {
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 0.25rem 0.6rem;
+            border-radius: 8px;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+        }
+
+        .card-body {
+            z-index: 2;
+        }
+
+        .card-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-main);
+        }
+
+        .card-desc {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-footer {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-glow);
+            z-index: 2;
+            transition: gap 0.2s ease;
+        }
+
+        .card:hover .card-footer {
+            gap: 0.75rem;
+        }
+
+        /* Action specific badge styles */
+        .badge-insert { background: rgba(16, 185, 129, 0.1); color: var(--insert-color); border: 1px solid rgba(16, 185, 129, 0.2); }
+        .badge-update { background: rgba(245, 158, 11, 0.1); color: var(--update-color); border: 1px solid rgba(245, 158, 11, 0.2); }
+        .badge-delete { background: rgba(239, 68, 68, 0.1); color: var(--delete-color); border: 1px solid rgba(239, 68, 68, 0.2); }
+        .badge-search { background: rgba(59, 130, 246, 0.1); color: var(--search-color); border: 1px solid rgba(59, 130, 246, 0.2); }
+        .badge-analytics { background: rgba(139, 92, 246, 0.1); color: var(--analytics-color); border: 1px solid rgba(139, 92, 246, 0.2); }
+
+        footer {
+            margin-top: 5rem;
+            text-align: center;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+        
+        footer p {
+            margin-bottom: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="logo-area">
+            <!-- Sleek Tornado/Storm SVG Icon -->
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path d="M2 3h20v2H2V3zm2 4h16v2H4V7zm4 4h8v2H8v-2zm2 4h4v2h-4v-2zm1 4h2v2h-2v-2z" />
+            </svg>
+        </div>
+        <h1>Tornado Tracking & Analysis System</h1>
+        <p class="subtitle">A full-stack, highly structured transactional web dashboard for storm records administration, geographic monitoring, and multi-dimensional analytical queries.</p>
+    </header>
+
+    <!-- System Stats Quick Glance -->
+    <div class="overview-grid">
+        <div class="stat-card">
+            <p class="stat-title">Database Core</p>
+            <p class="stat-value cyan">SQLite 3</p>
+        </div>
+        <div class="stat-card">
+            <p class="stat-title">Schema Normalization</p>
+            <p class="stat-value indigo">3NF Standard</p>
+        </div>
+        <div class="stat-card">
+            <p class="stat-title">Relational Tables</p>
+            <p class="stat-value emerald">5 Active</p>
+        </div>
+        <div class="stat-card">
+            <p class="stat-title">Backend Architecture</p>
+            <p class="stat-value rose">Python CGI</p>
+        </div>
+    </div>
+
+    <!-- Group 1: Analytical Dashboard -->
+    <div class="grid-section">
+        <div class="section-header">
+            <div class="dot" style="background-color: var(--analytics-color);"></div>
+            <h2>Analytical Dashboard</h2>
+        </div>
+        <div class="cards-grid" style="grid-template-columns: 1fr;">
+            <a href="runQue.html" class="card" style="flex-direction: row; align-items: center;">
+                <div style="flex: 1; padding-right: 2rem;">
+                    <div class="card-header" style="margin-bottom: 0.5rem; justify-content: flex-start; gap: 1rem; align-items: center;">
+                        <span class="badge badge-analytics">Analytical CLI & Web</span>
+                        <h3 class="card-title" style="margin-bottom: 0;">Dynamic Multi-Dimensional Analytics Dashboard</h3>
+                    </div>
+                    <p class="card-desc" style="margin-bottom: 0;">
+                        Trigger deep meteorological queries instantly: Casualty records, Economic Damage rankings, Tornado occurrence counts grouped by State, average path length comparisons by EF-Rating wind speed, and regional geographic storm analyses.
+                    </p>
+                </div>
+                <div class="card-footer" style="flex-shrink: 0; min-width: 140px; justify-content: flex-end;">
+                    Launch Engine 
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Group 2: Insert Operations -->
+    <div class="grid-section">
+        <div class="section-header">
+            <div class="dot" style="background-color: var(--insert-color);"></div>
+            <h2>Insert Records (CGI Forms)</h2>
+        </div>
+        <div class="cards-grid">
+            <!-- State Info -->
+            <a href="StateForm.html" class="card">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+                    </div>
+                    <span class="badge badge-insert">State</span>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">Geographic Boundaries</h3>
+                    <p class="card-desc">Log state territorial metrics, regional designations, populations, and surface area square mileage.</p>
+                </div>
+                <div class="card-footer">
+                    Open Form
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                </div>
+            </a>
+
+            <!-- Rating Model -->
+            <a href="ratingsForm.html" class="card">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+                    </div>
+                    <span class="badge badge-insert">Rating</span>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">EF Rating Scale</h3>
+                    <p class="card-desc">Register standard wind velocity bounds (minimum and maximum wind speed bands) and damage descriptions.</p>
+                </div>
+                <div class="card-footer">
+                    Open Form
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                </div>
+            </a>
+
+            <!-- Event Type -->
+            <a href="eventForm.html" class="card">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                    </div>
+                    <span class="badge badge-insert">Event</span>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">Weather Event Types</h3>
+                    <p class="card-desc">Define meteorological phenomena categories, environment classification (land/water), and frequency rankings.</p>
+                </div>
+                <div class="card-footer">
+                    Open Form
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                </div>
+            </a>
+
+            <!-- Tornado Record -->
+            <a href="tornadoForm.html" class="card">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <!-- Tornado Icon -->
+                        <svg viewBox="0 0 24 24"><path d="M12 3v12m-6-6h12M9 18h6"/></svg>
+                    </div>
+                    <span class="badge badge-insert">Tornado</span>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">Tornado Logging</h3>
+                    <p class="card-desc">Log individual tornado events with details on touchdown start times, path lengths in miles, and relational keys.</p>
+                </div>
+                <div class="card-footer">
+                    Open Form
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                </div>
+            </a>
+
+            <!-- Casualty Statistics -->
+            <a href="casultyStatsForm.html" class="card">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24"><path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z"/></svg>
+                    </div>
+                    <span class="badge badge-insert">Casualty</span>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">Casualty & Costs</h3>
+                    <p class="card-desc">Map fatalities, injuries, property damage, and agricultural crop damage costs to specific tornado events.</p>
+                </div>
+                <div class="card-footer">
+                    Open Form
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Group 3: Update & Delete Operations -->
+    <div class="grid-section">
+        <div class="section-header">
+            <div class="dot" style="background-color: var(--update-color);"></div>
+            <h2>Update & Delete Records</h2>
+        </div>
+        <div class="cards-grid">
+            <!-- Update Ratings -->
+            <a href="updateRatingForm.html" class="card">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+                    </div>
+                    <span class="badge badge-update">Update</span>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">Modify EF Ratings</h3>
+                    <p class="card-desc">Dynamically change rating classification codes, wind speed bands, and associated descriptions.</p>
+                </div>
+                <div class="card-footer">
+                    Open Form
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                </div>
+            </a>
+
+            <!-- Delete Events -->
+            <a href="deleteEvent.html" class="card">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                    </div>
+                    <span class="badge badge-delete">Delete</span>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">Delete Weather Event</h3>
+                    <p class="card-desc">Remove specific tornado records and associated casualty statistics safely using cascade or transaction controls.</p>
+                </div>
+                <div class="card-footer">
+                    Open Form
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Group 4: Advanced Search & Point Queries -->
+    <div class="grid-section">
+        <div class="section-header">
+            <div class="dot" style="background-color: var(--search-color);"></div>
+            <h2>Targeted Search Queries</h2>
+        </div>
+        <div class="cards-grid">
+            <!-- Search ID -->
+            <a href="searchForm.html" class="card">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                    </div>
+                    <span class="badge badge-search">ID Search</span>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">Find Tornado by ID</h3>
+                    <p class="card-desc">Search details for a specific tornado by running a single-parameter ID query on the SQLite engine.</p>
+                </div>
+                <div class="card-footer">
+                    Open Form
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                </div>
+            </a>
+
+            <!-- Double Parameter Search -->
+            <a href="ratingSearch.html" class="card">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4v2z"/></svg>
+                    </div>
+                    <span class="badge badge-search">Multi-Param Search</span>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">State & EF Rating Search</h3>
+                    <p class="card-desc">Execute a dual-variable query to cross-reference tornado touchdowns within a specific State matching a specific EF Rating.</p>
+                </div>
+                <div class="card-footer">
+                    Open Form
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <footer>
+        <p>Tornado Tracking & Analysis System &copy; 2026. Normalization: 3NF Relational Database.</p>
+        <p style="font-size: 0.8rem; opacity: 0.6;">All CGI actions trigger secure transactions in Python 3 on an SQLite database server.</p>
+    </footer>
+</div>
+
+<script>
+    // Smooth 3D tilt interaction for cards
+    const cards = document.querySelectorAll('.card');
+    cards.forEach(card => {
+        card.addEventListener('mousemove', (e) => {
+            const rect = card.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            card.style.setProperty('--mouse-x', `${x}px`);
+            card.style.setProperty('--mouse-y', `${y}px`);
+        });
+    });
+</script>
+</body>
+</html>
